@@ -41,5 +41,5 @@ movie_recommender.py
 .DS_Store
 Thumbs.db
 
-# HTML缓存
-douban_movies.html
+# HTML缓存文件（根目录）
+/*.html
