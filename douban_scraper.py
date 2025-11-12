@@ -126,6 +126,12 @@ def get_douban_movies():
                 director = item.get('data-director', '')
                 actors = item.get('data-actors', '')
                 
+                # 获取海报图片
+                poster_url = ''
+                img = item.select_one('img')
+                if img:
+                    poster_url = img.get('src', '')
+                
                 # 获取电影详情页链接
                 movie_url = ''
                 link = item.select_one('a[href*="/subject/"]')
@@ -147,7 +153,8 @@ def get_douban_movies():
                     '类型': genre,
                     '上映日期': release_date,
                     '评分': score,
-                    '剧情简介': summary
+                    '剧情简介': summary,
+                    '海报': poster_url
                 }
                 
                 movies.append(movie)

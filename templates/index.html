@@ -3,6 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
     <title>电影推荐系统 - AI智能推荐</title>
     <style>
         * {
@@ -215,6 +216,34 @@
             border-bottom: 2px solid #f0f0f0;
         }
 
+        .movie-header {
+            display: flex;
+            gap: 25px;
+            margin-bottom: 25px;
+        }
+
+        .movie-poster {
+            flex-shrink: 0;
+        }
+
+        .movie-poster img {
+            width: 200px;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .movie-title-section {
+            flex: 1;
+        }
+
+        .movie-title {
+            font-size: 2em;
+            color: #333;
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
         .movie-info-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
@@ -281,6 +310,20 @@
             .movie-info-grid {
                 grid-template-columns: 1fr;
             }
+
+            .movie-header {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .movie-poster img {
+                width: 150px;
+            }
+
+            .movie-title {
+                font-size: 1.5em;
+                text-align: center;
+            }
         }
     </style>
 </head>
@@ -332,7 +375,7 @@
 
                 <div class="movie-card" id="movieCard">
                     <h2>📽️ 电影详细信息</h2>
-                    <div class="movie-info-grid" id="movieInfo"></div>
+                    <div id="movieInfo"></div>
                 </div>
             </div>
         </div>
@@ -395,36 +438,51 @@
 
             // 显示电影信息
             if (movieInfo) {
+                console.log('电影信息:', movieInfo);
+                console.log('海报URL:', movieInfo.海报);
+                
+                const posterHtml = movieInfo.海报 ? `
+                    <div class="movie-poster">
+                        <img src="${movieInfo.海报}" alt="${movieInfo.片名}海报" 
+                             onerror="console.error('海报加载失败:', this.src); this.parentElement.style.display='none';"
+                             onload="console.log('海报加载成功:', this.src)">
+                    </div>
+                ` : '';
+
                 const movieInfoHtml = `
-                    <div class="info-item">
-                        <div class="info-label">片名</div>
-                        <div class="info-value">${movieInfo.片名}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">导演</div>
-                        <div class="info-value">${movieInfo.导演}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">主演</div>
-                        <div class="info-value">${movieInfo.主演}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">类型</div>
-                        <div class="info-value">${movieInfo.类型}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">上映日期</div>
-                        <div class="info-value">${movieInfo.上映日期}</div>
-                    </div>
-                    <div class="info-item">
-                        <div class="info-label">评分</div>
-                        <div class="info-value">
-                            <span class="rating">${movieInfo.评分 || '暂无评分'}</span>
+                    <div class="movie-header">
+                        ${posterHtml}
+                        <div class="movie-title-section">
+                            <div class="movie-title">${movieInfo.片名}</div>
+                            <div class="info-item">
+                                <div class="info-label">评分</div>
+                                <div class="info-value">
+                                    <span class="rating">${movieInfo.评分 || '暂无评分'}</span>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    <div class="info-item" style="grid-column: 1 / -1;">
-                        <div class="info-label">剧情简介</div>
-                        <div class="info-value">${movieInfo.剧情简介 || '暂无简介'}</div>
+                    <div class="movie-info-grid">
+                        <div class="info-item">
+                            <div class="info-label">导演</div>
+                            <div class="info-value">${movieInfo.导演}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">主演</div>
+                            <div class="info-value">${movieInfo.主演}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">类型</div>
+                            <div class="info-value">${movieInfo.类型}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">上映日期</div>
+                            <div class="info-value">${movieInfo.上映日期}</div>
+                        </div>
+                        <div class="info-item" style="grid-column: 1 / -1;">
+                            <div class="info-label">剧情简介</div>
+                            <div class="info-value">${movieInfo.剧情简介 || '暂无简介'}</div>
+                        </div>
                     </div>
                 `;
                 document.getElementById('movieInfo').innerHTML = movieInfoHtml;
