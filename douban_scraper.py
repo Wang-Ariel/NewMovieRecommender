@@ -3,7 +3,7 @@
 """
 Douban Movie Scraper
 爬取豆瓣电影正在热映页面，提取前20部电影信息
-包括：片名、导演、主演、类型、剧情简介、评分
+包括：片名、导演、主演、类型、上映日期、评分、剧情简介
 """
 
 import requests
@@ -13,7 +13,7 @@ import time
 import re
 
 def get_movie_details(movie_url, headers, session):
-    """获取电影详细信息（类型和剧情简介）"""
+    """获取电影详细信息（类型、剧情简介、上映日期）"""
     try:
         time.sleep(1)  # 延迟请求，避免被封
         response = session.get(movie_url, headers=headers, timeout=15)
@@ -24,6 +24,7 @@ def get_movie_details(movie_url, headers, session):
         
         genre = ''
         summary = ''
+        release_date = ''
         
         # 首先尝试从JSON-LD结构化数据中获取
         script_tag = soup.find('script', type='application/ld+json')
@@ -39,6 +40,9 @@ def get_movie_details(movie_url, headers, session):
                 # 获取剧情简介
                 if 'description' in movie_data:
                     summary = movie_data['description']
+                # 获取上映日期
+                if 'datePublished' in movie_data:
+                    release_date = movie_data['datePublished']
             except:
                 pass
         
@@ -63,7 +67,17 @@ def get_movie_details(movie_url, headers, session):
                 summary_elem = soup.select_one('#link-report')
                 summary = summary_elem.get_text(strip=True).replace('(展开)', '').strip()
         
-        return genre, summary
+        # 如果JSON-LD中没有上映日期，从HTML中提取
+        if not release_date:
+            info_elem = soup.select_one('#info')
+            if info_elem:
+                info_text = info_elem.get_text()
+                # 提取上映日期
+                date_match = re.search(r'上映日期:\s*([^\n]+)', info_text)
+                if date_match:
+                    release_date = date_match.group(1).strip()
+        
+        return genre, summary, release_date
         
     except Exception as e:
         print(f"  ⚠ 获取详情失败: {e}")
@@ -118,11 +132,12 @@ def get_douban_movies():
                 if link:
                     movie_url = link.get('href', '')
                 
-                # 获取类型和剧情简介
+                # 获取类型、剧情简介和上映日期
                 genre = ''
                 summary = ''
+                release_date = ''
                 if movie_url:
-                    genre, summary = get_movie_details(movie_url, headers, session)
+                    genre, summary, release_date = get_movie_details(movie_url, headers, session)
                 
                 movie = {
                     '序号': i,
@@ -130,6 +145,7 @@ def get_douban_movies():
                     '导演': director,
                     '主演': actors,
                     '类型': genre,
+                    '上映日期': release_date,
                     '评分': score,
                     '剧情简介': summary
                 }
@@ -170,6 +186,7 @@ def display_movies(movies):
         print(f"  导演：{movie['导演']}")
         print(f"  主演：{movie['主演']}")
         print(f"  类型：{movie['类型']}")
+        print(f"  上映日期：{movie['上映日期']}")
         print(f"  评分：{movie['评分']}")
         print(f"  剧情简介：{movie['剧情简介'][:100]}{'...' if len(movie['剧情简介']) > 100 else ''}")
 
