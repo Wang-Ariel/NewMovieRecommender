@@ -17,75 +17,80 @@
 pip install -r requirements.txt
 ```
 
-## 使用方法
+## 快速开始
 
-### 1. 爬取电影数据
+### 1. 安装依赖
 
 ```bash
-python douban_scraper.py
+pip install -r requirements.txt
 ```
 
-执行后会生成：
-- `movies_data.json` - 电影数据文件
-- `douban_movies.html` - 页面源码
+### 2. 配置API密钥
 
-### 2. 设置Gemini API密钥
+首次运行会自动创建 `config.json` 配置文件：
 
-首先需要获取Google AI Studio的API密钥：https://aistudio.google.com/apikey
-
-然后设置环境变量：
-
-**PowerShell:**
-```powershell
-$env:GEMINI_API_KEY='your_api_key_here'
-```
-
-**Windows CMD:**
-```cmd
-set GEMINI_API_KEY=your_api_key_here
-```
-
-**Linux/Mac:**
 ```bash
-export GEMINI_API_KEY='your_api_key_here'
+python app.py
 ```
 
-### 3. 启动Web应用
+然后编辑 `config.json`，填写您的 Gemini API 密钥：
+
+```json
+{
+  "GEMINI_API_KEY": "your_api_key_here",
+  "PORT": 5000,
+  "DEBUG": true,
+  "AUTO_UPDATE_DATA": true
+}
+```
+
+**获取API密钥**: https://aistudio.google.com/apikey
+
+**配置说明**:
+- `GEMINI_API_KEY`: Google Gemini API密钥（必填）
+- `PORT`: Web服务器端口（默认5000）
+- `DEBUG`: 调试模式（开发时建议true）
+- `AUTO_UPDATE_DATA`: 是否自动更新电影数据（建议true）
+
+### 3. 启动应用
 
 ```bash
 python app.py
 ```
 
 应用会自动：
-- 检查电影数据是否为今日最新
-- 如果数据过期，自动运行爬虫更新
-- 启动Web服务器在 http://localhost:5000
+- ✅ 检查配置文件
+- ✅ 首次运行自动爬取电影数据
+- ✅ 每日自动更新数据（如果开启）
+- ✅ 启动Web服务器
 
-### 4. 使用推荐功能
+然后在浏览器打开: http://localhost:5000
 
-1. 在浏览器中打开：http://localhost:5000
-2. 浏览首页的电影海报轮播，点击可跳转豆瓣详情页
-3. 在输入框中描述您的电影喜好，例如：
+## 使用指南
+
+1. **浏览电影**: 首页显示电影海报轮播，点击海报可跳转豆瓣详情页
+2. **获取推荐**: 在输入框描述您的电影喜好，例如：
    - "我喜欢科幻片，特别是有特效和动作场面的"
    - "我想看悬疑惊悚片"
-   - "我喜欢高分剧情片"
-4. 点击"获取推荐"按钮
-5. AI会分析您的喜好并推荐最合适的电影，显示：
-   - AI推荐理由
-   - 电影海报
-   - 完整的电影信息（导演、主演、类型、上映日期、评分、剧情简介）
+   - "推荐一部高分剧情片"
+3. **查看详情**: AI会推荐最合适的电影，展示：
+   - 📝 推荐理由
+   - 🖼️ 电影海报
+   - ℹ️ 详细信息（导演、主演、类型、上映日期、评分、剧情简介）
 
 ## 项目结构
 
 ```
 NewMovieRecommender/
-├── app.py                  # Flask Web应用主程序
-├── douban_scraper.py       # 豆瓣电影爬虫
+├── app.py                    # Flask Web应用主程序
+├── douban_scraper.py         # 豆瓣电影爬虫
+├── config.example.json       # 配置文件示例
+├── config.json              # 配置文件（自动生成，包含API密钥）
 ├── templates/
-│   └── index.html          # Web前端界面（带轮播和推荐功能）
-├── movies_data.json        # 电影数据（自动生成，UTF-8编码）
-├── requirements.txt        # Python依赖包
-└── README.md              # 项目文档
+│   └── index.html            # Web前端界面
+├── movies_data.json          # 电影数据（自动生成）
+├── requirements.txt          # Python依赖包
+└── README.md                # 项目文档
 ```
 
 ## 依赖包
@@ -103,10 +108,26 @@ NewMovieRecommender/
 - **优雅降级**：海报加载失败自动隐藏，不影响页面布局
 - **多模型支持**：自动尝试多个Gemini模型（2.0-flash → 1.5-flash → gemini-pro）
 
+## 常见问题
+
+**Q: 首次运行需要做什么？**
+A: 只需运行 `python app.py`，首次会自动创建配置文件，填写API密钥后再次运行即可。
+
+**Q: 电影数据多久更新一次？**
+A: 默认每天自动检查并更新。可在 `config.json` 中设置 `AUTO_UPDATE_DATA: false` 关闭自动更新。
+
+**Q: 如何手动更新电影数据？**
+A: 运行 `python douban_scraper.py` 即可立即更新。
+
+**Q: API密钥从哪里获取？**
+A: 访问 https://aistudio.google.com/apikey 免费申请。
+
+**Q: 可以修改端口吗？**
+A: 可以，在 `config.json` 中修改 `PORT` 字段。
+
 ## 注意事项
 
-1. 爬虫会在每次请求详情页时延迟1秒，避免被反爬虫机制封禁
-2. 需要有效的Gemini API密钥才能使用推荐功能
-3. 所有数据文件使用UTF-8编码
-4. 数据每天自动更新一次，确保电影信息最新
-5. 首次运行会自动下载电影数据，需要约1-2分钟
+1. `config.json` 包含敏感信息，不要提交到Git仓库
+2. 爬虫会在每次请求详情页时延迟1秒，避免被封禁
+3. 首次运行会自动下载电影数据，需要约1-2分钟
+4. 建议使用Python 3.8+版本

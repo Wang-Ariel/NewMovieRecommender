@@ -23,6 +23,9 @@ wheels/
 .installed.cfg
 *.egg
 
+# 配置文件（包含敏感信息）
+config.json
+
 # 命令行版本（已废弃）
 movie_recommender.py
 

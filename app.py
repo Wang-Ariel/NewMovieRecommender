@@ -10,14 +10,119 @@ import json
 import os
 import google.generativeai as genai
 import re
+from datetime import datetime
+import subprocess
+import shutil
+import sys
 
 app = Flask(__name__)
 
+# 全局配置
+CONFIG = {
+    'GEMINI_API_KEY': None,
+    'PORT': 5000,
+    'DEBUG': True,
+    'AUTO_UPDATE_DATA': True
+}
+
+def load_config():
+    """加载配置文件"""
+    config_file = 'config.json'
+    example_file = 'config.example.json'
+    
+    # 如果配置文件不存在，从示例文件创建
+    if not os.path.exists(config_file):
+        if os.path.exists(example_file):
+            print("⚠️  未找到 config.json，正在从示例文件创建...")
+            shutil.copy(example_file, config_file)
+            print(f"✅ 已创建 {config_file}")
+            print(f"📝 请编辑 {config_file} 文件，填写您的 GEMINI_API_KEY")
+            print(f"   然后重新运行: python app.py")
+            sys.exit(0)
+        else:
+            print("❌ 未找到配置文件，也未找到示例文件")
+            sys.exit(1)
+    
+    # 读取配置
+    try:
+        with open(config_file, 'r', encoding='utf-8') as f:
+            user_config = json.load(f)
+            CONFIG.update(user_config)
+        
+        # 验证API密钥
+        if not CONFIG['GEMINI_API_KEY'] or CONFIG['GEMINI_API_KEY'] == 'your_api_key_here':
+            print("❌ 请在 config.json 中设置有效的 GEMINI_API_KEY")
+            print("   获取API密钥: https://aistudio.google.com/apikey")
+            sys.exit(1)
+        
+        print("✅ 配置加载成功")
+        return True
+    except Exception as e:
+        print(f"❌ 加载配置文件失败: {e}")
+        sys.exit(1)
+
+def is_data_fresh():
+    """检查电影数据是否是今天的"""
+    json_file = 'movies_data.json'
+    
+    if not os.path.exists(json_file):
+        return False
+    
+    # 获取文件的修改时间
+    file_mtime = os.path.getmtime(json_file)
+    file_date = datetime.fromtimestamp(file_mtime).date()
+    
+    # 比较是否是今天
+    today = datetime.now().date()
+    
+    return file_date == today
+
+def refresh_movie_data():
+    """重新爬取电影数据"""
+    print("检测到电影数据已过期，正在重新爬取...")
+    try:
+        # 调用爬虫脚本
+        result = subprocess.run(
+            ['python', 'douban_scraper.py'],
+            capture_output=True,
+            text=True,
+            encoding='utf-8',
+            timeout=120  # 2分钟超时
+        )
+        
+        if result.returncode == 0:
+            print("✅ 电影数据更新成功！")
+            return True
+        else:
+            print(f"❌ 爬取失败: {result.stderr}")
+            return False
+    except subprocess.TimeoutExpired:
+        print("❌ 爬取超时")
+        return False
+    except Exception as e:
+        print(f"❌ 爬取出错: {e}")
+        return False
+
 def load_movies():
-    """加载电影数据"""
+    """加载电影数据，如果数据过期或不存在则自动更新"""
+    # 检查数据是否存在且新鲜
+    if CONFIG['AUTO_UPDATE_DATA'] and not is_data_fresh():
+        print("准备更新电影数据...")
+        refresh_movie_data()
+    elif not os.path.exists('movies_data.json'):
+        print("首次运行，正在获取电影数据...")
+        refresh_movie_data()
+    
     try:
         with open('movies_data.json', 'r', encoding='utf-8') as f:
             movies = json.load(f)
+        
+        # 显示数据日期
+        if os.path.exists('movies_data.json'):
+            file_mtime = os.path.getmtime('movies_data.json')
+            file_date = datetime.fromtimestamp(file_mtime).strftime('%Y-%m-%d %H:%M:%S')
+            print(f"加载电影数据: {len(movies)} 部 (更新时间: {file_date})")
+        
         return movies
     except Exception as e:
         print(f"加载电影数据失败: {e}")
@@ -25,7 +130,8 @@ def load_movies():
 
 def configure_gemini():
     """配置Gemini API"""
-    api_key = os.environ.get('GEMINI_API_KEY')
+    # 优先使用配置文件中的API密钥
+    api_key = CONFIG['GEMINI_API_KEY'] or os.environ.get('GEMINI_API_KEY')
     
     if not api_key:
         return None
@@ -46,7 +152,7 @@ def configure_gemini():
             except:
                 continue
         
-        model = genai.GenerativeModel('gemini-1.5-flash')
+        model = genai.GenerativeModel('gemini-2.0-flash')
         return model
     except Exception as e:
         print(f"配置Gemini API失败: {e}")
@@ -173,10 +279,42 @@ def recommend():
 def get_movies():
     """获取所有电影列表"""
     movies = load_movies()
+    
+    # 获取数据更新时间
+    update_time = None
+    if os.path.exists('movies_data.json'):
+        file_mtime = os.path.getmtime('movies_data.json')
+        update_time = datetime.fromtimestamp(file_mtime).strftime('%Y-%m-%d %H:%M')
+    
     return jsonify({
         'success': True,
-        'movies': movies
+        'movies': movies,
+        'update_time': update_time
     })
 
 if __name__ == '__main__':
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    print("="*80)
+    print("🎬 豆瓣电影推荐系统")
+    print("="*80)
+    
+    # 加载配置
+    load_config()
+    
+    # 显示配置信息
+    print(f"\n⚙️  配置信息:")
+    print(f"   端口: {CONFIG['PORT']}")
+    print(f"   调试模式: {CONFIG['DEBUG']}")
+    print(f"   自动更新: {CONFIG['AUTO_UPDATE_DATA']}")
+    
+    # 启动服务器
+    print(f"\n🚀 启动Web服务器...")
+    print(f"   本地访问: http://127.0.0.1:{CONFIG['PORT']}")
+    print(f"   局域网访问: http://0.0.0.0:{CONFIG['PORT']}")
+    print("\n按 Ctrl+C 停止服务器")
+    print("="*80 + "\n")
+    
+    app.run(
+        debug=CONFIG['DEBUG'], 
+        host='0.0.0.0', 
+        port=CONFIG['PORT']
+    )

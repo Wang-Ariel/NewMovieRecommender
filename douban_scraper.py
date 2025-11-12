@@ -154,7 +154,8 @@ def get_douban_movies():
                     '上映日期': release_date,
                     '评分': score,
                     '剧情简介': summary,
-                    '海报': poster_url
+                    '海报': poster_url,
+                    '豆瓣链接': movie_url
                 }
                 
                 movies.append(movie)
