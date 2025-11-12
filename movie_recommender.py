@@ -36,7 +36,23 @@ def configure_gemini():
     
     try:
         genai.configure(api_key=api_key)
-        model = genai.GenerativeModel('gemini-2.0-flash-exp')
+        # 尝试使用不同的模型，按优先级排序
+        models_to_try = [
+            'gemini-2.0-flash-exp',
+            'gemini-1.5-flash',
+            'gemini-1.5-flash-latest',
+            'gemini-pro'
+        ]
+        
+        for model_name in models_to_try:
+            try:
+                model = genai.GenerativeModel(model_name)
+                return model
+            except:
+                continue
+        
+        # 如果所有模型都失败，返回默认模型
+        model = genai.GenerativeModel('gemini-1.5-flash')
         return model
     except Exception as e:
         print(f"配置Gemini API失败: {e}")
@@ -76,7 +92,16 @@ def get_recommendation(model, movies, user_preference):
         response = model.generate_content(prompt)
         return response.text
     except Exception as e:
-        print(f"生成推荐失败: {e}")
+        error_msg = str(e)
+        if "429" in error_msg or "quota" in error_msg.lower():
+            print(f"\n❌ API配额已用完或达到速率限制")
+            print("请稍后重试，或考虑升级API计划")
+            print("详情：https://ai.google.dev/gemini-api/docs/rate-limits")
+        elif "403" in error_msg:
+            print(f"\n❌ API密钥无效或无权限")
+            print("请检查您的GEMINI_API_KEY环境变量")
+        else:
+            print(f"\n❌ 生成推荐失败: {error_msg}")
         return None
 
 def main():
@@ -97,7 +122,7 @@ def main():
     if not model:
         return
     
-    print("\n配置Gemini API成功！使用模型：gemini-2.0-flash-exp")
+    print(f"\n✅ 配置Gemini API成功！使用模型：{model.model_name}")
     
     # 获取用户输入
     if len(sys.argv) > 1:
