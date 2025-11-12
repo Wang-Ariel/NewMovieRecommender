@@ -1,16 +1,15 @@
 # 豆瓣电影推荐系统
 
-基于豆瓣电影数据和Gemini AI的智能电影推荐系统。
+基于豆瓣电影数据和Gemini AI的智能电影推荐Web应用。
 
-## 功能
+## 功能特性
 
-1. **爬取电影数据** (`douban_scraper.py`)
-   - 从豆瓣电影正在热映页面爬取前20部电影信息
-   - 包括：片名、导演、主演、类型、上映日期、评分、剧情简介
-
-2. **AI电影推荐** (`movie_recommender.py`)
-   - 使用Google Gemini 2.0 Flash模型
-   - 根据用户喜好智能推荐最合适的电影
+- 🎬 **自动爬取豆瓣热映电影**：前20部电影的完整信息（片名、导演、主演、类型、上映日期、评分、剧情简介、海报）
+- 🤖 **AI智能推荐**：基于Google Gemini 2.0 Flash模型，根据用户喜好推荐最合适的电影
+- 🖼️ **电影海报轮播**：精美的电影海报展示，点击可跳转豆瓣详情页
+- 🔄 **数据自动更新**：检测数据新鲜度，过期自动重新爬取
+- 📱 **响应式设计**：支持桌面和移动设备
+- 💜 **精美UI**：紫色渐变设计，流畅动画效果
 
 ## 安装依赖
 
@@ -51,58 +50,43 @@ set GEMINI_API_KEY=your_api_key_here
 export GEMINI_API_KEY='your_api_key_here'
 ```
 
-### 3. 获取电影推荐
+### 3. 启动Web应用
 
-#### 方式A：网页版（推荐）
-
-1. 启动Web服务器：
 ```bash
 python app.py
 ```
 
-2. 在浏览器中打开：http://localhost:5000
+应用会自动：
+- 检查电影数据是否为今日最新
+- 如果数据过期，自动运行爬虫更新
+- 启动Web服务器在 http://localhost:5000
 
-3. 在网页输入框中输入您的电影喜好，点击"获取推荐"
+### 4. 使用推荐功能
 
-网页会显示：
-- AI推荐理由
-- 推荐电影的完整信息（片名、导演、主演、类型、上映日期、评分、剧情简介）
+1. 在浏览器中打开：http://localhost:5000
+2. 浏览首页的电影海报轮播，点击可跳转豆瓣详情页
+3. 在输入框中描述您的电影喜好，例如：
+   - "我喜欢科幻片，特别是有特效和动作场面的"
+   - "我想看悬疑惊悚片"
+   - "我喜欢高分剧情片"
+4. 点击"获取推荐"按钮
+5. AI会分析您的喜好并推荐最合适的电影，显示：
+   - AI推荐理由
+   - 电影海报
+   - 完整的电影信息（导演、主演、类型、上映日期、评分、剧情简介）
 
-#### 方式B：命令行版
+## 项目结构
 
-**命令行参数：**
-```bash
-python movie_recommender.py 我喜欢科幻片
 ```
-
-**交互式输入：**
-```bash
-python movie_recommender.py
+NewMovieRecommender/
+├── app.py                  # Flask Web应用主程序
+├── douban_scraper.py       # 豆瓣电影爬虫
+├── templates/
+│   └── index.html          # Web前端界面（带轮播和推荐功能）
+├── movies_data.json        # 电影数据（自动生成，UTF-8编码）
+├── requirements.txt        # Python依赖包
+└── README.md              # 项目文档
 ```
-然后按提示输入您的喜好。
-
-## 示例
-
-```bash
-# 示例1：喜欢动作片
-python movie_recommender.py 我喜欢动作片，特别是有精彩打斗场面的
-
-# 示例2：喜欢悬疑片
-python movie_recommender.py 我想看悬疑惊悚片
-
-# 示例3：喜欢高分电影
-python movie_recommender.py 我想看评分高的剧情片
-```
-
-## 文件说明
-
-- `douban_scraper.py` - 豆瓣电影爬虫脚本
-- `movie_recommender.py` - AI电影推荐脚本（命令行版）
-- `app.py` - Web应用服务器（网页版推荐系统）
-- `templates/index.html` - 网页前端界面
-- `movies_data.json` - 爬取的电影数据（UTF-8编码）
-- `douban_movies.html` - 豆瓣页面源码
-- `requirements.txt` - Python依赖包列表
 
 ## 依赖包
 
@@ -111,8 +95,18 @@ python movie_recommender.py 我想看评分高的剧情片
 - `google-generativeai` - Google Gemini AI SDK
 - `flask` - Web框架
 
+## 技术特点
+
+- **智能数据管理**：自动检测数据日期，过期自动更新
+- **防盗链处理**：使用 `no-referrer` meta标签绕过豆瓣图片防盗链
+- **响应式轮播**：自适应不同屏幕尺寸（桌面5列，平板3列，手机2列）
+- **优雅降级**：海报加载失败自动隐藏，不影响页面布局
+- **多模型支持**：自动尝试多个Gemini模型（2.0-flash → 1.5-flash → gemini-pro）
+
 ## 注意事项
 
 1. 爬虫会在每次请求详情页时延迟1秒，避免被反爬虫机制封禁
 2. 需要有效的Gemini API密钥才能使用推荐功能
 3. 所有数据文件使用UTF-8编码
+4. 数据每天自动更新一次，确保电影信息最新
+5. 首次运行会自动下载电影数据，需要约1-2分钟
