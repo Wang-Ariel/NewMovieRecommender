@@ -67,15 +67,15 @@ def get_movie_details(movie_url, headers, session):
                 summary_elem = soup.select_one('#link-report')
                 summary = summary_elem.get_text(strip=True).replace('(展开)', '').strip()
         
-        # 如果JSON-LD中没有上映日期，从HTML中提取
-        if not release_date:
-            info_elem = soup.select_one('#info')
-            if info_elem:
-                info_text = info_elem.get_text()
-                # 提取上映日期
-                date_match = re.search(r'上映日期:\s*([^\n]+)', info_text)
-                if date_match:
-                    release_date = date_match.group(1).strip()
+        # 从HTML中提取完整的上映日期信息（包含所有地区）
+        # 优先从HTML获取，因为它包含更完整的信息
+        info_elem = soup.select_one('#info')
+        if info_elem:
+            info_text = info_elem.get_text()
+            # 提取上映日期（可能包含多个地区）
+            date_match = re.search(r'上映日期:\s*([^\n]+?)(?:\n|语言:|片长:|又名:|IMDb:)', info_text, re.DOTALL)
+            if date_match:
+                release_date = date_match.group(1).strip()
         
         return genre, summary, release_date
         
