@@ -326,12 +326,17 @@
             overflow: hidden;
             box-shadow: 0 4px 15px rgba(0,0,0,0.1);
             transition: transform 0.3s, box-shadow 0.3s;
-            cursor: pointer;
         }
 
         .carousel-item:hover {
             transform: translateY(-10px);
             box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+        }
+
+        .carousel-item-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
         }
 
         .carousel-item img {
@@ -511,9 +516,14 @@
 
             <!-- 电影轮播区域 -->
             <div class="carousel-section" id="carouselSection">
-                <h2 style="text-align: center; color: #333; margin-bottom: 30px; font-size: 1.8em;">
-                    🎬 正在热映
-                </h2>
+                <div style="text-align: center; margin-bottom: 30px;">
+                    <h2 style="color: #333; font-size: 1.8em; margin-bottom: 10px;">
+                        🎬 正在热映
+                    </h2>
+                    <p id="updateTime" style="color: #666; font-size: 0.9em; margin: 0;">
+                        数据加载中...
+                    </p>
+                </div>
                 <div class="carousel-container">
                     <button class="carousel-btn prev" onclick="moveCarousel(-1)">‹</button>
                     <div class="carousel-wrapper">
@@ -577,9 +587,26 @@
                     moviesData = data.movies;
                     renderCarousel();
                     createDots();
+                    
+                    // 显示更新时间
+                    if (data.update_time) {
+                        const updateTimeElement = document.getElementById('updateTime');
+                        const updateDate = new Date(data.update_time);
+                        const today = new Date();
+                        
+                        let timeText;
+                        if (updateDate.toDateString() === today.toDateString()) {
+                            timeText = `📅 今日更新 ${data.update_time.split(' ')[1]}`;
+                        } else {
+                            timeText = `📅 更新时间: ${data.update_time}`;
+                        }
+                        updateTimeElement.textContent = timeText;
+                        updateTimeElement.style.color = updateDate.toDateString() === today.toDateString() ? '#10b981' : '#f59e0b';
+                    }
                 }
             } catch (error) {
                 console.error('加载电影数据失败:', error);
+                document.getElementById('updateTime').textContent = '❌ 数据加载失败';
             }
         }
 
@@ -587,12 +614,14 @@
         function renderCarousel() {
             const track = document.getElementById('carouselTrack');
             track.innerHTML = moviesData.map((movie, index) => `
-                <div class="carousel-item" onclick="showMovieDetail(${index})">
-                    <img src="${movie.海报}" alt="${movie.片名}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22280%22%3E%3Crect fill=%22%23ddd%22 width=%22200%22 height=%22280%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%23999%22%3E暂无海报%3C/text%3E%3C/svg%3E'">
-                    <div class="carousel-item-info">
-                        <div class="carousel-item-title" title="${movie.片名}">${movie.片名}</div>
-                        <span class="carousel-item-rating">${movie.评分 || '暂无'}</span>
-                    </div>
+                <div class="carousel-item">
+                    <a href="${movie.豆瓣链接 || '#'}" target="_blank" rel="noopener noreferrer" class="carousel-item-link">
+                        <img src="${movie.海报}" alt="${movie.片名}" onerror="this.src='data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22280%22%3E%3Crect fill=%22%23ddd%22 width=%22200%22 height=%22280%22/%3E%3Ctext x=%2250%25%22 y=%2250%25%22 text-anchor=%22middle%22 fill=%22%23999%22%3E暂无海报%3C/text%3E%3C/svg%3E'">
+                        <div class="carousel-item-info">
+                            <div class="carousel-item-title" title="${movie.片名}">${movie.片名}</div>
+                            <span class="carousel-item-rating">${movie.评分 || '暂无'}</span>
+                        </div>
+                    </a>
                 </div>
             `).join('');
         }
@@ -639,14 +668,6 @@
             dots.forEach((dot, index) => {
                 dot.classList.toggle('active', index === currentIndex);
             });
-        }
-
-        // 显示电影详情
-        function showMovieDetail(index) {
-            const movie = moviesData[index];
-            document.getElementById('preferenceInput').value = `我想看${movie.片名}`;
-            document.getElementById('preferenceInput').scrollIntoView({ behavior: 'smooth', block: 'center' });
-            document.getElementById('preferenceInput').focus();
         }
 
         // 支持回车键提交
