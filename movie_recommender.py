@@ -38,7 +38,7 @@ def configure_gemini():
         genai.configure(api_key=api_key)
         # 尝试使用不同的模型，按优先级排序
         models_to_try = [
-            'gemini-2.0-flash-exp',
+            'gemini-2.0-flash',
             'gemini-1.5-flash',
             'gemini-1.5-flash-latest',
             'gemini-pro'
